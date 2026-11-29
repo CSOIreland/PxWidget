@@ -307,8 +307,10 @@ pxWidget.table_v2.pivotDataCsv = function (id) {
         // Iterate over each sorted column value
         sortedColumnValues.forEach(columnValue => {
             // Retrieve the value from the pivot map using the row and column keys
-            // If the value is not found, use an empty string as a default
-            newRow.push(pivotMap.get(rowValue)?.get(columnValue) || '');
+            // Missing combinations use the same cell shape as CSV observations.
+            newRow.push(pivotMap.get(rowValue).get(columnValue) ?? {
+                [pxWidget.constant.valueField]: pxWidget.draw.params[id].defaultContent
+            });
         });
         // Add the newly varructed row to the pivoted data array
         pivotedData.push(newRow);
