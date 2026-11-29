@@ -269,43 +269,33 @@ pxWidget.ajax.jsonrpc.request = function (pAPI_URL, pAPI_Method, pAPI_Params, ca
   }
 };
 
-//Format number
+// Use the browser's grouping pattern while retaining the widget's precision
+// and ASCII digits, which are also consumed by the DataTables sort plugin.
+var integerFormat = new Intl.NumberFormat(undefined, { numberingSystem: "latn" });
+var separatorParts = integerFormat.formatToParts(12345.6);
+
 pxWidget.formatNumber = function (number, precision) {
-
-  decimalSeparator = pxWidget.decimalSeparator();
-  thousandSeparator = pxWidget.thousandSeparator();
-
-  precision = precision !== undefined ? precision : undefined;
-
   if ("number" !== typeof number && "string" !== typeof number)
     return number;
 
-  if (isNaN(number)) { //output any non number as html
-    return "string" === typeof number ? number.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") : number;
-  }
-  else {
-    floatNumber = parseFloat(number);
+  if (isNaN(number)) {
+    return typeof number === "string" ? number.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") : number;
   }
 
-  if (precision !== undefined) {
-    floatNumber = floatNumber.toFixed(precision);
-  }
-  else {
-    floatNumber = floatNumber.toString();
-  }
+  var value = parseFloat(number);
+  var text = precision !== undefined ? value.toFixed(precision) : value.toString();
+  var match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
+  if (!match) return text;
 
-  var parts = floatNumber.split(".");
-  var wholeNumber = parts[0].toString();
-  var decimalNumber = parts[1] !== undefined ? parts[1].toString() : undefined;
-  return (thousandSeparator ? wholeNumber.toString().replace(/\B(?=(\d{3})+(?!\d))/g, thousandSeparator) : wholeNumber) + (decimalNumber !== undefined ? decimalSeparator + decimalNumber : "");
+  return match[1] + integerFormat.format(match[2]) +
+    (match[3] ? pxWidget.decimalSeparator() + match[3] : "");
 };
 
 pxWidget.decimalSeparator = function () {
-  var n = 1.1;
-  return n.toLocaleString().substring(1, 2);
-}
+  return separatorParts.find(function (part) { return part.type === "decimal"; }).value;
+};
 
 pxWidget.thousandSeparator = function () {
-  var n = 1000;
-  return n.toLocaleString().substring(1, 2);
-}
+  var group = separatorParts.find(function (part) { return part.type === "group"; });
+  return group ? group.value : "";
+};
